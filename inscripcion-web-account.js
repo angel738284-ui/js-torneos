@@ -61,7 +61,8 @@
      $("js-web-profile-id").style.display="block";
      info("Verificá tu ID de Free Fire antes de inscribirte, para guardar el código en la cuenta.");
     }
-    await saved();
+    // Los códigos se consultan solo cuando se abre la cuenta o se solicitan.
+    if($("js-web-access").open)await saved();
    }else info("Podés continuar sin cuenta. Al inscribirte recibirás un código privado que tenés que guardar.");
   }catch(e){info("⚠️ "+e.message,true)}
  }
@@ -127,11 +128,12 @@
   if(!code)return info("Inscribite primero para obtener el código privado.",true);
   try{
    const savedOk=await saveCode(code);
-   if(!savedOk)throw Error("Iniciá sesión y verificá tu ID de Free Fire para guardarlo");
+   if(!savedOk){$("js-web-access").open=true;$("js-web-access").scrollIntoView({behavior:"smooth",block:"start"});throw Error("Iniciá sesión y verificá tu ID de Free Fire para guardarlo");}
    $("js-web-code-status").textContent="✅ Código guardado en tu cuenta.";
   }catch(e){info("⚠️ "+e.message,true)}
  };
  $("js-web-saved-refresh").onclick=saved;
+ $("js-web-access").addEventListener("toggle",()=>{if($("js-web-access").open&&session)saved()});
  sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_IN"||event==="SIGNED_OUT")setTimeout(current,0)});
  current();
 })();

@@ -1,14 +1,78 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b111c"><title>TORNEOS JS · Inscripción</title><link rel="stylesheet" href="./styles.css?v=0.6.4"><style>
-.js-register-guide{margin:16px auto 4px;max-width:940px;padding:14px;border:1px solid #4b6b7c;border-radius:13px;background:#142333;display:grid;gap:7px}
-.js-register-guide strong{color:#e5f9f0;font-size:14px}
-.js-register-guide span{color:#fff;font-size:12px;font-weight:750;line-height:1.5}
-.js-register-guide small{font-size:11px;color:#b5cde0;line-height:1.4}
-#js-register-jump{min-height:48px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none}
-#js-register-jump[hidden]{display:none!important}
-</style></head><body><div class="wrap"><header><div class="brand"><div class="logo">JS</div><div><div class="eyebrow">TORNEOS JS</div><h1>Inscripciones</h1><div class="small">Torneos Free Fire LATAM</div></div></div></header>
-<div class="panel" id="js-web-access" style="background:linear-gradient(135deg,#132a34,#161d34);border:1px solid #4e9b89">
-<h2>🌐 Participá sin instalar ninguna app</h2>
-<p class="small">Elegí cómo querés participar. Con cuenta guardás tus torneos y códigos privados; sin cuenta te inscribís normalmente y tenés que guardar el código que recibís.</p>
+.wrap{max-width:560px;padding:14px 12px 36px}
+header{margin-bottom:10px}header .logo{width:42px;height:42px}
+header h1{font-size:21px;margin:2px 0}
+.panel{padding:15px;margin:10px 0;border-radius:15px}
+#searchPanel .link{display:block;margin-top:9px}
+#tournament h2{margin:0 0 10px;font-size:23px}
+#tournament #date{margin:7px 0 0}
+#tournament .row{gap:6px}
+#tournament .tag{font-size:12px}
+.slots-track{margin-top:12px;height:7px;border-radius:999px;background:#354052;overflow:hidden}
+#slotsBar{height:100%;width:0;background:#5de3a7;border-radius:999px;transition:width .3s}
+.entry-state{margin:8px 0;color:#a9f3d4;font-weight:800;font-size:13px}
+#prizePublic{color:#ffdb7b;font-weight:800;margin:8px 0 0}
+#prizePublic:empty{display:none}
+#js-register-jump{display:none!important}
+#form h2{margin:0 0 7px;font-size:21px}
+#formHint{margin:0 0 8px}
+#playersHeading{margin:8px 0 0}
+#form .player-row{margin:7px 0!important;padding:10px!important}
+#form[data-single="true"] #playersHeading,#form[data-single="true"] .starter-label{display:none}
+#form .player-id{font-size:17px}
+#form .player-status{margin:5px 0!important}
+#form .player-buttons{margin-top:4px!important}
+#form .player-buttons button{min-height:42px}
+#form .sub-options{margin:10px 0;border-top:1px solid #344359;padding:10px 0 0}
+summary{cursor:pointer;font-weight:750;font-size:14px;color:#dbe8f5}
+#form #register{margin-top:10px!important;min-height:49px;font-size:16px}
+#captcha:empty{margin-top:0!important}
+#form .form-foot{margin:8px 0 0;font-size:12px;text-align:center}
+.form-notice{margin:9px 0 0;color:#ffb3bb;font-weight:700}
+#notice.status.show:not(.error){font-size:12px;padding:8px;margin:6px 0}
+.compact-extra .extra-body{padding-top:8px}
+#tournamentExtras{padding:10px 14px}
+#tournamentExtras .extra-body{padding:0}
+#rulesSection{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;margin:8px 0!important}
+#rulesSection .rules-window.is-collapsed{display:none!important}
+#rulesSection .rules-window:not(.is-collapsed){display:block;max-height:none;overflow:visible;margin-top:8px}
+#rulesSection .rules-toggle{margin:0!important}
+#finalPublicInfo{font-size:12px;margin:8px 0;padding:8px}
+#success h2{font-size:22px;margin-bottom:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style></head><body><div class="wrap"><header><div class="brand"><div class="logo">JS</div><div><div class="eyebrow">TORNEOS JS</div><h1>Inscripción al torneo</h1></div></div></header>
+<div id="notice" class="status" role="status"></div>
+<div class="panel" id="searchPanel"><label for="code">Código del torneo</label><div class="row"><input class="grow" id="code" maxlength="11" placeholder="JS-A12B34CD"><button id="find" class="secondary" type="button">Buscar</button></div><a class="link small" href="./torneos.html">Ver todos los torneos</a></div><div id="tournament" class="panel hidden"><h2 id="name"></h2><div class="row wraprow"><span class="tag" id="mode"></span><span class="tag" id="slots"></span></div><p class="small" id="date"></p>
+<div class="slots-track" aria-hidden="true"><div id="slotsBar"></div></div>
+<p id="entryState" class="entry-state" role="status"></p>
+<div id="regionRule" class="small"><strong id="regionRuleTitle">Todas las regiones</strong><span id="regionRuleNote" class="sr-only">Solo se verifican ID y apodo.</span></div>
+<p id="prizePublic" class="small prize"></p>
+<a id="js-register-jump" href="#form" hidden>Ir a mi inscripción</a>
+<div id="waitlistInfo" class="hidden" style="margin:12px 0;padding:12px;border-radius:13px;border:1px solid #a08c54;background:#332914;color:#ffe5aa">
+<strong>⏳ Inscripción en lista de espera</strong>
+<p class="small" id="waitlistInfoText"></p>
+</div>
+</div>
+<form id="form" class="panel hidden"><h2 id="registrationHeading">Anotar equipo</h2><div id="teamNameWrap"><label id="teamNameLabel">Nombre del equipo</label><input id="team" maxlength="45" required placeholder="Ej: Los Akatsuki"></div><p class="small" id="formHint">Ingresá tu ID y verificá tu apodo.</p><h3 id="playersHeading">Jugadores titulares</h3><div id="players"></div><details id="subOptions" class="sub-options"><summary id="subHeading">Agregar suplentes (opcional)</summary><p class="small" id="subDescription"></p><div id="substitutes"></div><button id="addSub" type="button" class="secondary full" style="margin-top:8px">＋ Agregar suplente</button></details><div id="captcha" style="margin-top:15px"></div><button id="register" class="full" type="submit" style="margin-top:16px">Inscribir equipo</button><p id="formNotice" class="small form-notice" role="status" aria-live="polite" hidden></p><p class="small form-foot">No necesitás cuenta. Guardá tu código al terminar.</p></form>
+<div id="success" class="panel hidden"><h2 class="ok" id="successHeading">✓ Equipo inscrito correctamente</h2><p id="waitlistSuccessInfo" class="small"></p><p id="teamSuccess"></p><ul class="checks" id="playersSuccess"></ul><p class="small">Tu inscripción quedó guardada automáticamente. El organizador la verá en TORNEOS JS.</p>
+<div class="team-code-box"><h3>🔐 Código privado de tu equipo</h3><p id="js-web-code-status" class="small" role="status"></p><button type="button" class="secondary full" id="js-web-save-code" style="margin-bottom:10px">💾 Guardar este código en mi cuenta</button>
+<p id="teamCodeDescription">Guardá este código. Lo vas a necesitar para consultar tu rival, horario, ID y contraseña de sala.</p>
+<input id="teamCode" readonly autocomplete="off" spellcheck="false">
+<button id="copyTeamCode" type="button" class="secondary">Copiar código del equipo</button>
+<a id="privatePanelAccess" class="button full" href="./equipo.html" style="margin-top:12px">⚔️ Consultar mis enfrentamientos →</a>
+<p class="small">Este código es privado. No es el código público del torneo. Si lo perdés, pedile uno nuevo al administrador.</p></div></div>
+<div class="panel compact-extra hidden" id="tournamentExtras"><div class="extra-body"><a id="publicBracketLink" class="button secondary full" href="./llaves.html" style="margin:12px 0 6px">🏆 Ver llaves del campeonato</a><p id="finalPublicInfo" class="final-public-info">🏆 Final: formato por confirmar…</p><section id="rulesSection" class="tournament-rules hidden"><button id="rulesToggle" type="button" class="secondary full rules-toggle" aria-controls="rulesWindow" aria-expanded="false">Ver reglas del torneo</button><div id="rulesWindow" class="rules-window is-collapsed"><div id="rules" class="rule-lines"></div></div>
+</section><div id="waitlistLookup" class="hidden" style="margin:13px 0;padding:13px;border:1px solid #4b6781;border-radius:12px">
+<h3>🔎 Consultar mi posición</h3>
+<p class="small">Ingresá el código privado que recibiste al anotarte en espera.</p>
+<input id="waitlistPrivate" maxlength="26" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JS-EQ-…">
+<button id="waitlistCheck" class="secondary full" type="button" style="margin-top:10px">Ver posición actual</button>
+<p id="waitlistResult" class="small" role="status"></p>
+</div></div></div>
+<a class="button secondary full" href="./equipo.html">Ya me inscribí · Ver mi rival</a>
+<details class="panel compact-extra" id="js-web-access"><summary>👤 Mi cuenta y códigos guardados</summary><div class="extra-body">
+
+<p class="small">No necesitás cuenta para jugar. Entrá si querés guardar tus códigos privados.</p>
 <div id="js-web-login" style="display:grid;gap:10px">
 <button type="button" id="js-web-google" class="secondary full">🔑 Entrar con Google</button>
 <details id="js-web-email-details" style="border:1px solid #445d75;border-radius:13px;padding:12px">
@@ -36,36 +100,5 @@
 </div>
 <p id="js-web-message" class="small" role="status" aria-live="polite"></p>
 <a href="./" class="link">🏆 Ver todos los torneos y mi perfil web</a>
-</div><div id="notice" class="status" role="status"></div>
-<div class="panel"><p class="small"><a class="link" href="./equipo.html">🔐 ¿Ya te inscribiste? Consultá acá tu rival y los datos de la sala.</a></p></div><div class="js-register-guide" id="js-register-guide">
- <strong>🎮 Inscribite sin complicaciones</strong>
- <span>1. Revisá tu torneo　→　2. Verificá los ID　→　3. Confirmá y guardá tu código</span>
- <small>Podés participar sin crear cuenta. Si ya tenés cuenta, tu ID verificado se precarga.</small>
-</div><div class="panel"><label>Código del torneo</label><div class="row"><input class="grow" id="code" maxlength="11" placeholder="JS-A12B34CD"><button id="find" class="secondary">Buscar</button></div><div id="tournament" class="hidden"><div class="divider"></div><h2 id="name"></h2><div class="row wraprow"><span class="tag" id="mode"></span><span class="tag" id="slots"></span></div><p class="small" id="date"></p>
-<a id="js-register-jump" class="button full" href="#form" style="margin:12px 0;background:linear-gradient(110deg,#be2c52,#8b2146);text-align:center">✍️ Ir a mi inscripción</a>
-<div id="regionRule" class="item" style="margin:12px 0;border:1px solid #488d7f;background:#122a31">
-<strong id="regionRuleTitle">✅ Todas las regiones</strong>
-<p id="regionRuleNote" class="small" style="margin:6px 0 0">Solo se verifican ID y apodo de Free Fire. No se exige región.</p>
-</div>
-<div id="waitlistInfo" class="hidden" style="margin:12px 0;padding:12px;border-radius:13px;border:1px solid #a08c54;background:#332914;color:#ffe5aa">
-<strong>⏳ Inscripción en lista de espera</strong>
-<p class="small" id="waitlistInfoText"></p>
-</div>
-<div id="waitlistLookup" class="hidden" style="margin:13px 0;padding:13px;border:1px solid #4b6781;border-radius:12px">
-<h3>🔎 Consultar mi posición</h3>
-<p class="small">Ingresá el código privado que recibiste al anotarte en espera.</p>
-<input id="waitlistPrivate" maxlength="26" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JS-EQ-…">
-<button id="waitlistCheck" class="secondary full" type="button" style="margin-top:10px">Ver posición actual</button>
-<p id="waitlistResult" class="small" role="status"></p>
-</div><a id="publicBracketLink" class="button secondary full" href="./llaves.html" style="margin:12px 0 6px">🏆 Ver llaves del campeonato</a><p id="finalPublicInfo" class="final-public-info">🏆 Final: formato por confirmar…</p><p id="prizePublic" class="small" style="color:#a1e5cb;font-weight:800"></p><section id="rulesSection" class="tournament-rules hidden"><h3>📜 Reglas del torneo</h3><div id="rulesWindow" class="rules-window is-collapsed"><div id="rules" class="rule-lines"></div></div>
-<button id="rulesToggle" type="button" class="secondary full rules-toggle" aria-controls="rulesWindow" aria-expanded="false">▼ Ver todas las reglas</button>
-</section></div></div>
-<form id="form" class="panel hidden"><h2 id="registrationHeading">Anotar equipo</h2><div id="teamNameWrap"><label id="teamNameLabel">Nombre del equipo</label><input id="team" maxlength="45" required placeholder="Ej: Los Akatsuki"></div><p class="small">Verificá cada ID antes de inscribir: aparecerá su apodo de Free Fire. Si no es el jugador correcto, tocá <strong>Borrar / Corregir ID</strong>.</p><h3>Jugadores titulares</h3><div id="players"></div><div class="divider"></div><h3 id="subHeading">Suplentes</h3><p class="small" id="subDescription">Podés consultar las condiciones al buscar el torneo.</p><div id="substitutes"></div><button id="addSub" type="button" class="secondary" style="margin-top:12px">＋ Agregar segundo suplente (opcional)</button><div id="captcha" style="margin-top:15px"></div><button id="register" class="full" type="submit" style="margin-top:16px">Inscribir equipo</button><p class="small">Un mismo ID no puede inscribirse dos veces en el torneo. No compartas datos personales ni contraseñas del juego.</p></form>
-<div id="success" class="panel hidden"><h2 class="ok" id="successHeading">✓ Equipo inscrito correctamente</h2><p id="waitlistSuccessInfo" class="small"></p><p id="teamSuccess"></p><ul class="checks" id="playersSuccess"></ul><p class="small">Tu inscripción quedó guardada automáticamente. El organizador la verá en TORNEOS JS.</p>
-<div class="team-code-box"><h3>🔐 Código privado de tu equipo</h3><p id="js-web-code-status" class="small" role="status"></p><button type="button" class="secondary full" id="js-web-save-code" style="margin-bottom:10px">💾 Guardar este código en mi cuenta</button>
-<p id="teamCodeDescription">Guardá este código. Lo vas a necesitar para consultar tu rival, horario, ID y contraseña de sala.</p>
-<input id="teamCode" readonly autocomplete="off" spellcheck="false">
-<button id="copyTeamCode" type="button" class="secondary">Copiar código del equipo</button>
-<a id="privatePanelAccess" class="button full" href="./equipo.html" style="margin-top:12px">⚔️ Consultar mis enfrentamientos →</a>
-<p class="small">Este código es privado. No es el código público del torneo. Si lo perdés, pedile uno nuevo al administrador.</p></div></div>
-</div><script src="./config.js"></script><script src="./rules-format.js?v=0.2.8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="inscripcion-web-account.js?v=1.0.2"></script><script src="inscripcion-web-form.js?v=1.0.4"></script></body></html>
+</div></details>
+</div><script src="./config.js"></script><script src="./rules-format.js?v=0.2.8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="inscripcion-web-account.js?v=1.0.3"></script><script src="inscripcion-web-form.js?v=1.1.0"></script></body></html>

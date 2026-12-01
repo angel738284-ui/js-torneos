@@ -3,9 +3,16 @@ const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).classList.toggle("hidden",!on);
 const tell=(text,bad=false)=>{
  const n=$("notice");n.textContent=text;n.className="status show"+(bad?" error":"");
+ const inline=$("formNotice");if(inline){inline.hidden=!bad||$("form").classList.contains("hidden");inline.textContent=bad?text:"";}
 };
 let tournament=null;
-let starterRows=[],substituteRows=[];
+let starterRows=[],substituteRows=[],loadVersion=0,slotTimer=null;
+const isSingle=t=>Number(t?.team_size)===1&&(t?.mode==="PVP"||(t?.mode==="BR"&&t?.br_format==="solo"));
+const waiting=t=>Number(t.registered)>=Number(t.max_teams)||Number(t.waitlist_count)>0;
+const canJoin=t=>t.status==="open"&&t.queue_open===true;
+const submitLabel=t=>waiting(t)?"Anotarme en lista de espera":isSingle(t)?"Inscribirme al torneo":"Inscribir equipo";
+function renderSlots(t){const full=Number(t.registered)>=Number(t.max_teams),n=Number(t.registered)||0,max=Number(t.max_teams)||0; $("slots").textContent=n+" / "+max+(isSingle(t)?" jugadores":" equipos"); $("slotsBar").style.width=(max?Math.min(100,Math.max(0,100*n/max)):0)+"%"; $("entryState").textContent=!canJoin(t)?"Inscripciones cerradas":waiting(t)?"Lista de espera abierta":(max-n)+" "+(max-n===1?"cupo disponible":"cupos disponibles"); show("waitlistInfo",canJoin(t)&&waiting(t));if(canJoin(t)&&waiting(t))show("waitlistLookup",true); $("waitlistInfoText").textContent=full?"Cupos completos. Podés anotarte en espera ("+(t.waitlist_count||0)+" en espera).":"Hay "+(t.waitlist_count||0)+" en espera; el administrador admite por orden de inscripción."; if(!$("register").disabled)$("register").textContent=submitLabel(t);}
+function pollSlots(version){clearTimeout(slotTimer);slotTimer=setTimeout(async()=>{if(!tournament||version!==loadVersion)return;try{if(!document.hidden){const r=await fetch(endpoint+"?code="+encodeURIComponent(tournament.code),{cache:"no-store"});if(!r.ok)throw Error();const d=await r.json();if(version!==loadVersion||d.code!==tournament?.code)return;for(const k of ["registered","max_teams","waitlist_count","status","queue_open"])tournament[k]=d[k];renderSlots(tournament);if(!canJoin(tournament)&&!$("form").classList.contains("hidden")&&!$("register").disabled){show("form",false);tell("Las inscripciones se cerraron.",true);}}}catch{}finally{if(version===loadVersion&&tournament)pollSlots(version);}},15000);}
 const minSub=()=>tournament?.requires_substitute===false?0:1;
 const config=window.JS_CONFIG||{};
 const base=String(config.supabaseUrl||"").replace(/\/$/,"");
@@ -14,7 +21,7 @@ if(!base)tell("El organizador todavía no configuró la conexión a Supabase.",t
 function setRulesExpanded(open){
  $("rulesWindow").classList.toggle("is-collapsed",!open);
  $("rulesToggle").setAttribute("aria-expanded",String(open));
- $("rulesToggle").textContent=open?"▲ Ocultar reglas":"▼ Ver todas las reglas";
+ $("rulesToggle").textContent=open?"Ocultar reglas":"📜 Ver reglas del torneo";
 }
 $("rulesToggle").onclick=()=>{
  const opening=$("rulesWindow").classList.contains("is-collapsed");
@@ -23,8 +30,8 @@ $("rulesToggle").onclick=()=>{
 };
 const params=new URLSearchParams(location.search);
 const code=params.get("codigo")||"";
-// Al llegar desde un video, mostrar el torneo antes que el panel opcional de acceso.
-if(code){const access=$("js-web-access"),form=$("form");if(access&&form)form.before(access)}
+// El formulario queda debajo del torneo. La cuenta es opcional y está al final.
+if(code)$("searchPanel").classList.add("hidden");
 if(code){$("code").value=code;setTimeout(loadTournament,100)}
 $("find").onclick=loadTournament;
 function suggestOwnId(){
@@ -32,8 +39,9 @@ function suggestOwnId(){
  const row=starterRows[0];
  if(!row||row.input.value||!/^[0-9]{5,16}$/.test(id))return;
  row.input.value=id;
- row.status.textContent="✅ Tu ID verificado está cargado. Tocá Verificar para inscribirlo en este torneo.";
+ row.status.textContent="ID de tu cuenta · verificando para este torneo.";
  row.status.style.color="#a9f3d4";
+ if(canJoin(tournament)&&!config.turnstileSiteKey){row.verify.click();}else{row.status.textContent="ID guardado. Tocá Verificar ID.";}
 }
 window.addEventListener("js-web-player-id",suggestOwnId);
 
@@ -53,19 +61,19 @@ function resetRoster(){
 }
 function makePlayerRow(number,isSubstitute){
  const wrapper=document.createElement("div");
- wrapper.className="item";
+ wrapper.className="item player-row";
  wrapper.style.cssText="border:1px solid #36465d;border-radius:14px;padding:14px;margin:12px 0";
  const label=document.createElement("div");
- label.style.cssText="font-weight:800;margin-bottom:10px";
+ label.style.cssText="font-weight:800;margin-bottom:7px";label.className=isSubstitute?"sub-label":"starter-label";
  label.textContent=isSubstitute?(number===1?"🔁 Suplente 1 — "+(minSub()?"OBLIGATORIO":"opcional"):"🔁 Suplente 2 — opcional"):"Titular "+number;
  const input=document.createElement("input");
  input.type="text";input.inputMode="numeric";input.maxLength=16;input.autocomplete="off";
- input.placeholder="ID numérico de Free Fire";input.className="player-id";input.required=!isSubstitute;
- const status=document.createElement("div");status.className="small";
+ input.placeholder="ID de Free Fire";input.setAttribute("aria-label",isSubstitute?"ID del suplente "+number:"ID del jugador "+number);input.className="player-id";input.required=!isSubstitute;
+ const status=document.createElement("div");status.className="small player-status";
  status.style.cssText="margin:10px 0;white-space:normal;overflow-wrap:anywhere";
- status.textContent="Sin verificar";
+ status.textContent="";
  const buttons=document.createElement("div");
- buttons.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:9px";
+ buttons.className="player-buttons";buttons.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:9px";
  const verify=document.createElement("button");verify.type="button";verify.className="secondary";
  verify.textContent="🔍 Verificar ID";verify.style.cssText="flex:1;min-width:120px";
  const correct=document.createElement("button");correct.type="button";correct.className="ghost";
@@ -79,7 +87,7 @@ function makePlayerRow(number,isSubstitute){
  wrapper.append(label,input,status,buttons);
  const state={element:wrapper,input,status,verify,correct,remove,verified:null,role:isSubstitute?"suplente":"titular"};
  function invalidate(){
-  state.verified=null;status.textContent="Sin verificar";status.style.color="";
+  state.verified=null;status.textContent="";status.style.color="";
   verify.classList.remove("hidden");correct.classList.add("hidden");
  }
  input.addEventListener("input",()=>{
@@ -101,7 +109,7 @@ function makePlayerRow(number,isSubstitute){
    updateSubButton();
  };
  verify.onclick=async()=>{
-   const id=input.value.trim();
+   const id=input.value.trim(),version=loadVersion;
    if(!tournament)return tell("Primero buscá el torneo.",true);
    if(!/^[0-9]{5,16}$/.test(id)){
      status.textContent="Ingresá un ID numérico válido.";
@@ -120,6 +128,7 @@ function makePlayerRow(number,isSubstitute){
         body:JSON.stringify({action:"verify",code:tournament.code,player_id:id,turnstile_token:token})
       });
       const data=await res.json();
+      if(version!==loadVersion)return;
       if(!res.ok){
         if(data.region_pending===true&&typeof data.nickname==="string")
           throw new Error("Apodo verificado: "+data.nickname+". "+(data.error||"Región pendiente de confirmación."));
@@ -131,10 +140,10 @@ function makePlayerRow(number,isSubstitute){
       // La región puede ser desconocida y no es requisito ni se muestra al jugador.
       if(data.eligible===false)throw new Error("Este ID no está habilitado para inscribirse.");
       state.verified={id,nickname:data.nickname,region:String(data.region||"PENDIENTE").trim().toUpperCase()||"PENDIENTE"};
-      if(tournament?.mode==="BR"&&tournament?.br_format==="solo"&&state.role==="titular")
+      if(isSingle(tournament)&&state.role==="titular")
         $("team").value=data.nickname.slice(0,45);
       status.style.color="#7ee9c0";
-      status.textContent="✓ Apodo verificado: "+data.nickname+" · ID "+id;
+      status.textContent="✓ "+data.nickname+" · ID verificado";
       verify.classList.add("hidden");correct.classList.remove("hidden");
    }catch(e){
       state.verified=null;input.readOnly=false;status.style.color="#ffa9ae";
@@ -158,15 +167,16 @@ function addSubstitute(){
 $("addSub").onclick=addSubstitute;
 
 async function loadTournament(){
- let code=$("code").value.trim().toUpperCase();
+ const version=++loadVersion;clearTimeout(slotTimer);let code=$("code").value.trim().toUpperCase();
  $("code").value=code;
- if(!/^JS-[A-F0-9]{8}$/.test(code))return tell("Código inválido. Ejemplo: JS-A12B34CD",true);
+ if(!/^JS-[A-F0-9]{8}$/.test(code)){$("searchPanel").classList.remove("hidden");return tell("Código inválido. Ejemplo: JS-A12B34CD",true);}
  try{
   const res=await fetch(endpoint+"?code="+encodeURIComponent(code));
   const data=await res.json();
+  if(version!==loadVersion)return;
   if(!res.ok)throw Error(data.error||"No se pudo buscar el torneo");
   tournament=data;
-  show("tournament",true);
+  show("tournament",true);show("tournamentExtras",true);show("searchPanel",false);
   const canRegister=data.status==="open"&&data.queue_open===true;
   $("js-register-jump").hidden=!canRegister;
   const isFull=data.registered>=data.max_teams;
@@ -179,9 +189,9 @@ async function loadTournament(){
   $("register").textContent=isFull||data.waitlist_count>0?"⏳ Anotarme en lista de espera":"Inscribir equipo";
   $("name").textContent=data.name;
   $("mode").textContent=data.mode==="BR"?("BR "+({solo:"Solo",duo:"Dúo",escuadra:"Escuadra"}[data.br_format]||"")+" · "+data.team_size+" titular(es)"):(data.mode||"PVP")+" · "+data.team_size+" vs "+data.team_size;
-  $("slots").textContent=data.registered+" / "+data.max_teams+(data.mode==="BR"&&data.br_format==="solo"?" jugadores":" equipos");
+  renderSlots(data);
   $("date").textContent=data.starts_at?"Fecha: "+new Date(data.starts_at).toLocaleString("es-AR"):"Fecha por confirmar";
-  $("regionRuleTitle").textContent="✅ Inscripciones abiertas a todas las regiones";
+  $("regionRuleTitle").textContent="✓ Todas las regiones";
   $("regionRuleNote").textContent="Solo necesitás un ID válido con apodo verificado en Free Fire. No se solicita comprobar la región.";
   $("publicBracketLink").href="./llaves.html?codigo="+encodeURIComponent(data.code);
   $("rulesSection").dataset.mode=data.mode||"";
@@ -200,14 +210,17 @@ async function loadTournament(){
   const unit=data.prize_kind==="diamantes"?"diamantes 💎":data.prize_kind==="pases"?"pase(s) 🎟️":"premio(s)";
   $("prizePublic").textContent=data.prize_kind&&data.prize_kind!=="ninguno"&&n>0?
       "🏆 Premio anunciado: "+n.toLocaleString("es-AR")+" "+unit+(data.prize_details?" · "+data.prize_details:""):"";
-  const single=data.mode==="BR"&&data.br_format==="solo";
-  $("registrationHeading").textContent=single?"Inscribirme en BR Solo":"Anotar equipo";
+  const single=isSingle(data);
+  $("form").dataset.single=String(single);
+  $("registrationHeading").textContent=single?"Inscribite al torneo":"Inscribí tu equipo";
+  $("formHint").textContent=single?"Ingresá tu ID de Free Fire y verificá tu apodo.":"Verificá el ID de cada jugador.";
+  $("subOptions").open=minSub()===1;
   show("teamNameWrap",!single);
   $("team").required=!single;
   if(single)$("team").value="";
   $("teamNameLabel").textContent=single?"Nombre del participante / alias":"Nombre del equipo";
   $("team").placeholder=single?"Ej. JSPro":"Ej. Los Akatsuki";
-  $("subHeading").textContent=minSub()?"🔁 Suplentes: mínimo 1, máximo 2":"🔁 Suplentes opcionales (0 a 2)";
+  $("subHeading").textContent=minSub()?"Suplente obligatorio (1 a 2)":"Agregar suplentes (opcional)";
   $("subDescription").textContent=minSub()?"Además de los titulares, al menos un suplente debe verificar su ID.":"Podés inscribirte sin suplente. Si querés, agregá hasta dos y verificá sus ID.";
   resetRoster();
   for(let i=0;i<data.team_size;i++){
@@ -219,9 +232,10 @@ async function loadTournament(){
   suggestOwnId();
   if(!canRegister)tell("Este torneo ya cerró inscripciones o comenzó sus enfrentamientos.",true);
   else if(isFull||data.waitlist_count>0)tell("⏳ Cupos completos o lista pendiente: podés verificar tus ID y anotarte en espera.");
-  else tell("Torneo encontrado: verificá "+data.team_size+" titular(es). "+(minSub()?"Al menos un suplente obligatorio.":"No necesitás suplente."));
+  else {$("notice").className="status";$("notice").textContent="";$("formNotice").hidden=true;}
+  pollSlots(version);
  }catch(e){
-  tournament=null;resetRoster();show("form",false);show("tournament",false);$("js-register-jump").hidden=true;
+  if(version!==loadVersion)return;tournament=null;resetRoster();show("form",false);show("tournament",false);show("tournamentExtras",false);show("searchPanel",true);$("js-register-jump").hidden=true;
   tell(e.message,true);
  }
 }
@@ -229,20 +243,23 @@ async function loadTournament(){
 $("form").addEventListener("submit",async event=>{
  event.preventDefault();
  if(!tournament)return;
- const solo=tournament.mode==="BR"&&tournament.br_format==="solo";
+ if(!canJoin(tournament))return tell("Las inscripciones se cerraron.",true);
+ const solo=isSingle(tournament);
  const rows=everyRow();
- const team=solo?String(starterRows[0]?.verified?.nickname||"").trim().slice(0,45):$("team").value.trim();
+ let team=solo?String(starterRows[0]?.verified?.nickname||"").trim().slice(0,45):$("team").value.trim();
+ if(solo&&team.length===1)team="Jugador "+team;
  if(team.length<2||team.length>45)return tell(solo?"Verificá tu ID para utilizar tu apodo automáticamente.":"Ingresá el nombre del equipo.",true);
  if(starterRows.length!==tournament.team_size || substituteRows.length<minSub() || substituteRows.length>2)
     return tell("Revisá los "+tournament.team_size+" titulares y "+(minSub()?"al menos un suplente.":"los suplentes opcionales."),true);
  const missing=rows.filter(row=>!row.verified||row.verified.id!==row.input.value.trim());
  if(missing.length){
+   if(missing[0].role==="suplente")$("subOptions").open=true;
    missing[0].element.scrollIntoView({behavior:"smooth",block:"center"});
    return tell("Faltan ID por verificar. Revisá todos los titulares y suplentes que cargaste.",true);
  }
  const ids=rows.map(x=>x.verified.id);
  if(new Set(ids).size!==ids.length)return tell("Hay ID repetidos entre titulares y suplentes.",true);
- const btn=$("register");btn.disabled=true;btn.textContent="Inscribiendo equipo…";
+ const btn=$("register");btn.disabled=true;btn.textContent="Inscribiendo…";
  try{
   const token=window.turnstile?.getResponse?.()||"";
   const res=await fetch(endpoint,{
@@ -260,10 +277,10 @@ $("form").addEventListener("submit",async event=>{
     throw Error("La inscripción fue recibida pero el servidor no devolvió el código. Contactá al administrador, no vuelvas a inscribirte.");
   show("form",false);show("success",true);$("teamSuccess").textContent=solo?"Jugador: "+team:"Equipo: "+team;
   const waiting=data.waitlisted===true;
-  $("successHeading").textContent=waiting?"⏳ ¡Anotado en lista de espera!":"✓ Equipo inscrito correctamente";
+  $("successHeading").textContent=waiting?"⏳ ¡Anotado en lista de espera!":solo?"✓ ¡Ya estás inscrito!":"✓ Equipo inscrito correctamente";
   $("waitlistSuccessInfo").textContent=waiting?
     "Tu equipo está en posición "+data.position+". Todavía no tiene un cupo confirmado. El administrador te podrá admitir cuando quede un lugar.":
-    "Tu equipo ya tiene un cupo confirmado.";
+    solo?"Tu cupo ya está confirmado.":"Tu equipo ya tiene un cupo confirmado.";
   $("teamCodeDescription").textContent=waiting?
     "Guardá este código privado: sirve para consultar tu posición. Si te admiten, el mismo código te permitirá entrar a Mi equipo y ver las salas.":
     "Guardá este código. Lo necesitás para consultar el rival y los datos de sala.";
@@ -284,11 +301,12 @@ $("form").addEventListener("submit",async event=>{
   $("waitlistPrivate").value=data.team_access_code;
   show("waitlistLookup",waiting);
   if(waiting)tell("⏳ Lista de espera confirmada. Posición "+data.position+". Guardá tu código privado.");
-  else tell("¡Inscripción confirmada! "+starterRows.length+" titulares y "+substituteRows.length+" suplentes.");
+  else tell("¡Inscripción confirmada!");
+  $("success").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){
   tell(e.message||"Error al inscribir el equipo",true);
   window.turnstile?.reset?.();
- }finally{btn.disabled=false;btn.textContent=tournament&&(tournament.registered>=tournament.max_teams||tournament.waitlist_count>0)?"⏳ Anotarme en lista de espera":"Inscribir equipo";}
+ }finally{btn.disabled=false;btn.textContent=tournament?submitLabel(tournament):"Inscribirme";}
 });
 
 $("waitlistCheck").onclick=async()=>{
