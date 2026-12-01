@@ -22,7 +22,6 @@
 <link rel="stylesheet" href="itachi-login.css?v=1.0.1">
 <link rel="stylesheet" href="profile-tiktok.css?v=1.0.4">
 <link rel="stylesheet" href="auto-mis-torneos.css?v=1.0.0">
-<link rel="stylesheet" href="js-friends.css?v=1.0.0">
 <link rel="stylesheet" href="profile-social.css?v=1.0.0">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080d1a;color:#f6f8fe;font:500 15px/1.45 system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
@@ -245,7 +244,7 @@ body.js-auth-required.js-guest-login .js-auth-back{display:block;margin:10px aut
   <details class="js-play-picker">
  <summary class="js-start-action"><span aria-hidden="true">⚔️</span><strong>JUGAR AHORA</strong><small>Elegí un modo para jugar</small></summary>
  <div class="js-play-choices">
-  <a href="./liga.html">👥 <b>Tengo dúo: PvP 2VS2</b><small>Buscá rival con tu compañero</small></a>
+
   <a href="?solo=1#js-tournaments">🎯 <b>Juego solo: Battle Royale</b><small>Ver torneos individuales con cupos</small></a>
   <a href="./#js-tournaments">🏆 <b>Quiero competir por premios</b><small>Comparar torneos y fechas</small></a>
  </div>
@@ -265,15 +264,9 @@ body.js-auth-required.js-guest-login .js-auth-back{display:block;margin:10px aut
 <input type="search" id="search" placeholder="Buscar torneo por nombre o código" aria-label="Buscar torneos">
 <div class="filters"><button type="button" data-state="open" class="sel">🔥 Abiertos</button><button type="button" data-state="all">Todos</button><button type="button" data-state="closed">⚔️ En curso</button><button type="button" data-state="finished">🏆 Terminados</button></div>
 <div id="error" hidden class="error"></div><div id="cards"><div class="empty">Buscando torneos de TORNEOS JS…</div></div>
-<section class="js-league-promo" style="background:linear-gradient(125deg,#34243f,#18273d 65%,#153b39);border:1px solid #73566d;border-radius:18px;padding:20px;margin:23px 0 14px">
-  <div style="font-size:11px;color:#9af6d9;font-weight:900;letter-spacing:1.7px">⚔️ NUEVA COMPETICIÓN</div>
-  <h2 style="margin:7px 0;font-size:24px">Liga PvP 2VS2 · JS Family</h2>
-  <p style="font-size:12px;color:#c8d5e7;margin:6px 0 16px">Formá tu dúo fijo, registrá un suplente, desafiá desde tu cuenta y confirmá victorias sin comandos de WhatsApp.</p>
-  <a href="./liga.html" style="display:inline-flex;background:linear-gradient(100deg,#f15a7a,#ad2e56);border:1px solid #ff96a8;border-radius:12px;padding:12px 18px;font-weight:900;color:white;text-decoration:none">🏆 Entrar a la Liga 2VS2</a>
- </section>
- <div class="help"><h3>🔐 ¿Ya te inscribiste?</h3><p>Entrá con tu código privado para ver tu rival, sala y resultados.</p><a href="./equipo.html">Consultar mi equipo →</a></div>
+<div class="help"><h3>🔐 ¿Ya te inscribiste?</h3><p>Entrá con tu código privado para ver tu rival, sala y resultados.</p><a href="./equipo.html">Consultar mi equipo →</a></div>
 </div>
-<nav><a class="sel" href="?"><span>🏆</span>Torneos</a><a href="./equipo.html"><span>🛡️</span>Mi equipo</a><a href="./llaves.html"><span>⚔️</span>Llaves</a><a href="./liga.html"><span>👑</span>Liga 2VS2</a></nav>
+<nav><a class="sel" href="?"><span>🏆</span>Torneos</a><a href="./equipo.html"><span>🛡️</span>Mi equipo</a><a href="./llaves.html"><span>⚔️</span>Llaves</a></nav>
 <script>
 (function(){
 "use strict";
@@ -293,9 +286,8 @@ function draw(){
 const root=q("cards");root.replaceChildren();
 const rows=list.filter(t=>(mode==="all"||mode==="open"&&allowed(t)||mode==="closed"&&t.status==="closed"||mode==="finished"&&t.status==="finished")&&(t.name+" "+t.code+" "+t.mode).toLowerCase().includes(term)&&(!soloOnly||(t.mode==="BR"&&Number(t.team_size)===1&&allowed(t))));
 if(!rows.length){
- const empty=e("div",soloOnly?"No hay BR Solo con cupos en este momento. Podés revisar los demás torneos o jugar PvP 2VS2.":term?"No encontramos torneos con ese nombre.":mode==="open"?"No hay inscripciones abiertas por ahora.":"No hay torneos en esta categoría.","empty");
- const alternative=e("a","⚔️ Explorar Liga 2VS2","js-empty-play");alternative.href="./liga.html";
- empty.append(document.createElement("br"),alternative);root.append(empty);return;
+ const empty=e("div",soloOnly?"No hay BR Solo con cupos en este momento. Podés revisar los demás torneos.":term?"No encontramos torneos con ese nombre.":mode==="open"?"No hay inscripciones abiertas por ahora.":"No hay torneos en esta categoría.","empty");
+ root.append(empty);return;
 }
 for(const t of rows){
 const c=e("article",undefined,"card"+(allowed(t)?" open":""));
@@ -456,39 +448,6 @@ setInterval(()=>{if(document.visibilityState==="visible")load()},90000);load();
   </div>
   <div id="js-my-list" aria-live="polite"><div class="empty">Iniciá sesión para ver tus participaciones.</div></div>
 </section>
-<section id="js-friends-view" class="account-section account-hide">
-  <div class="js-friends-intro">
-    <span class="tag">TORNEOS JS · COMUNIDAD</span>
-    <h2>👥 Mis amigos</h2>
-    <p>Buscá jugadores por su ID de Free Fire, agregalos e invitalos a participar de los torneos.</p>
-  </div>
-  <div class="js-friends-card">
-    <h3>🔎 Buscar jugador por ID</h3>
-    <p>El jugador debe tener una cuenta de TORNEOS JS con su ID de Free Fire verificado.</p>
-    <div class="js-friends-search-row">
-      <input id="js-friends-id" type="text" inputmode="numeric" maxlength="16" placeholder="ID de Free Fire" aria-label="ID de Free Fire" autocomplete="off">
-      <button id="js-friends-search" type="button">Buscar</button>
-    </div>
-    <p id="js-friends-status" role="status" aria-live="polite"></p>
-    <div id="js-friend-search-result"></div>
-    <div id="js-friend-profile"></div>
-  </div>
-  <div class="js-friends-card">
-    <div class="js-friends-section-head">
-      <h3>🤝 Amigos agregados (<span id="js-friends-count">0</span>)</h3>
-      <button id="js-friends-refresh" type="button">↻ Actualizar</button>
-    </div>
-    <div id="js-friends-list" class="js-friend-list"></div>
-  </div>
-  <div class="js-friends-card">
-    <h3>📩 Solicitudes de amistad</h3>
-    <div id="js-friends-requests" class="js-friend-list"></div>
-  </div>
-  <div class="js-friends-card">
-    <h3>🏆 Invitaciones a torneos</h3>
-    <div id="js-friends-invites" class="js-friend-list"></div>
-  </div>
-</section>
 <div id="js-notice-overlay" class="js-notice-overlay account-hide">
  <section class="js-notice-panel" role="dialog" aria-modal="true" aria-labelledby="js-notice-title" tabindex="-1">
   <div class="js-notice-head">
@@ -507,7 +466,6 @@ setInterval(()=>{if(document.visibilityState==="visible")load()},90000);load();
 
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
-import {initFriends} from "./js-friends-ui.js?v=1.0.0";
 import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0";
 (function(){
  "use strict";
@@ -517,11 +475,10 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
  const q=id=>document.getElementById(id);
  const select=(el,show)=>el.classList.toggle("account-hide",!show);
  const make=(tag,txt,cls)=>{const x=document.createElement(tag);if(typeof txt==="string")x.textContent=txt;if(cls)x.className=cls;return x};
- const scenes=["perfil","torneos","mis","amigos"];
- const original=[...document.querySelectorAll(".js-quick-start,.hero,.title,#search,.filters,#cards,.help,.js-league-promo")];
- const views={perfil:q("js-account-view"),mis:q("js-my-view"),amigos:q("js-friends-view")};
+ const scenes=["perfil","torneos","mis"];
+ const original=[...document.querySelectorAll(".js-quick-start,.hero,.title,#search,.filters,#cards,.help")];
+ const views={perfil:q("js-account-view"),mis:q("js-my-view")};
  let session=null,profile=null,tournaments=[],fresh=false,activeTab="perfil";
- let friendsController=null;
  const storeKey="js-family-player-notices-v2";
  const saved=()=>{try{return JSON.parse(localStorage.getItem(storeKey)||"[]")}catch{return[]}};
  let notices=Array.isArray(saved())?saved():[];
@@ -567,21 +524,15 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
        b.append(make("span",icon),make("small",label));
        b.onclick=()=>switchTab(tab);nav.append(b);
      }
-     const link=make("a",undefined,"player-nav-button");link.href="./liga.html";
-     link.append(make("span","⚔️"),make("small","Jugar 2VS2"));nav.append(link);
      return;
    }
-   const icons={torneos:"🏆",perfil:"👤",mis:"⚔️",amigos:"👥"};
-   const names={torneos:"Torneos",perfil:"Perfil",mis:"Mis torneos",amigos:"Amigos"};
+   const icons={torneos:"🏆",perfil:"👤",mis:"⚔️"};
+   const names={torneos:"Torneos",perfil:"Perfil",mis:"Mis torneos"};
    for(const name of scenes){
      const b=make("button",undefined,"player-nav-button"+(activeTab===name?" is-current":""));
      b.append(make("span",icons[name]),make("small",names[name]));
      b.onclick=()=>switchTab(name);b.dataset.tab=name;nav.append(b);
    }
-   const league=make("a",undefined,"player-nav-button");
-   league.href="./liga.html";
-   league.append(make("span","👑"),make("small","Liga 2VS2"));
-   nav.append(league);
  }
  function switchTab(tab){
    activeTab=tab;
@@ -595,7 +546,6 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
    for(const [name,node] of Object.entries(views))select(node,name===tab);
    menu();
    if(tab==="mis")loadMy();
-   if(tab==="amigos")friendsController?.refresh();
 
    // Los enlaces de TikTok y "Ver torneos" deben abrir el catálogo,
    // incluso si la comprobación de la sesión termina después del scroll.
@@ -1000,8 +950,8 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
      if(["SAC","NA","US"].includes(region)){
        q("js-game-region").textContent="✅ Región "+region+" · ID guardado";
        idStatus(result.already_saved?
-         "✅ Este ID ya estaba registrado en tu cuenta. Podés entrar a la Liga 2VS2.":
-         "✅ ¡ID validado! "+profile.nickname+" · "+region+". Ya podés participar en la Liga 2VS2.",true);
+         "✅ Este ID ya estaba registrado en tu cuenta. Podés inscribirte a los torneos.":
+         "✅ ¡ID validado! "+profile.nickname+" · "+region+". Ya podés inscribirte a los torneos.",true);
      }else{
        q("js-game-region").textContent="⚠️ Región pendiente de verificación";
        idStatus("⚠️ Encontramos el apodo "+profile.nickname+", pero no se pudo confirmar la región. Volvé a probar más tarde.",false);
@@ -1075,10 +1025,6 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
      alert(permission==="granted"?"Avisos habilitados mientras la app está activa.":"No se concedió permiso.");
    }catch{alert("No se pudo habilitar el permiso desde este navegador.")}
  };
- friendsController=initFriends({
-   q,make,apiCall,safeProfileImage,
-   getAccount:()=>({session,profile})
- });
  sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_IN"||event==="SIGNED_OUT")setTimeout(current,0)});
  q("js-entry-login").onclick=()=>switchTab("perfil");
  q("js-auth-back").onclick=()=>switchTab("torneos");
@@ -1101,7 +1047,6 @@ import {normalizeSocialLink,renderSocialLinks} from "./profile-social.js?v=1.0.0
  document.addEventListener("visibilitychange",()=>{
    if(document.visibilityState!=="visible"||!session||!profile)return;
    loadMy();
-   if(activeTab==="amigos")friendsController?.refresh();
  });
 })();
 </script>
